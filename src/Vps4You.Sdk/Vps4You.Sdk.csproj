@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Vps4You.Sdk</RootNamespace>
+    <AssemblyName>Vps4You.Sdk</AssemblyName>
+    <PackageId>Vps4You.Sdk</PackageId>
+    <Version>2.2.0</Version>
+    <Authors>VPS4You</Authors>
+    <Company>VPS4You</Company>
+    <Description>Official zero-dependency .NET 8 / C# 12 SDK for the VPS4You REST API v2.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/vps4you/vps4you-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- Zero external NuGet runtime dependencies: stdlib System.Net.Http + System.Text.Json only. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vps4You.Sdk.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
