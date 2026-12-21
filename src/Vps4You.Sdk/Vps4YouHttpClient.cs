@@ -26,9 +26,11 @@ internal sealed class Vps4YouHttpClient : IDisposable
         "Authorization", "Proxy-Authorization", "Cookie", "Idempotency-Key"
     };
     private static readonly Regex WebhookItemPath = new(@"^/webhooks/[^/]+$", RegexOptions.Compiled);
+    private static readonly Regex OrgInvitationsPath = new(@"^/(?:organizations|orgs)/[^/]+/invitations$", RegexOptions.Compiled);
 
     private readonly string _apiKey;
     private readonly string _baseOrigin;
+    private readonly bool _allowInsecureHttp;
     private readonly TimeSpan _timeout;
     private readonly int _maxRetries;
     private readonly TimeSpan _maxRetryAfter;
@@ -59,6 +61,7 @@ internal sealed class Vps4YouHttpClient : IDisposable
         }
         _apiKey = trimmedKey;
 
+        _allowInsecureHttp = options.AllowInsecureHttp;
         (BaseUrl, _baseOrigin) = ValidateBaseUrl(options.BaseUrl, options.AllowInsecureHttp);
 
         if (options.Timeout <= TimeSpan.Zero)
@@ -80,12 +83,21 @@ internal sealed class Vps4YouHttpClient : IDisposable
         }
         _maxResponseBytes = options.MaxResponseBytes;
 
+        if (options.UserAgent is not null && HasControlChar(options.UserAgent))
+        {
+            throw new Vps4YouException("UserAgent must not contain control characters.", errorCode: "invalid_config");
+        }
         _userAgent = !string.IsNullOrWhiteSpace(options.UserAgent)
             ? options.UserAgent.Trim()
             : $"vps4you-dotnet/{Vps4YouClientOptions.SdkVersion}";
 
         if (options.HttpClient is not null)
         {
+            // NOTE: .NET HttpClient does not expose its inner HttpMessageHandler for inspection.
+            // Callers supplying a custom HttpClient MUST configure AllowAutoRedirect = false on
+            // its handler so SDK manual redirect security checks (cross-origin header stripping,
+            // HTTPS downgrade blocking, non-GET/HEAD rejection) are enforced. Prefer
+            // Vps4YouClientOptions.HttpMessageHandler when possible, as it is validated automatically.
             _httpClient = options.HttpClient;
             _ownsHttpClient = false;
         }
@@ -590,6 +602,10 @@ internal sealed class Vps4YouHttpClient : IDisposable
                         {
                             throw new NetworkException("Refusing insecure HTTPS-to-HTTP redirect.", "unsafe_redirect");
                         }
+                        if (nextScheme == "http" && !_allowInsecureHttp && !IsLocalhost(nextUri.Host))
+                        {
+                            throw new NetworkException("Refusing insecure redirect to non-localhost HTTP host.", "unsafe_redirect");
+                        }
                         if (!string.IsNullOrEmpty(nextUri.UserInfo))
                         {
                             throw new NetworkException("Refusing redirect URL containing embedded credentials.", "unsafe_redirect");
@@ -832,6 +848,10 @@ internal sealed class Vps4YouHttpClient : IDisposable
         }
         clean = NormalizePath(clean);
         if (method == "POST" && (clean == "/tokens" || clean == "/webhooks"))
+        {
+            return true;
+        }
+        if (method == "POST" && OrgInvitationsPath.IsMatch(clean))
         {
             return true;
         }

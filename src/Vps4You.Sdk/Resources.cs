@@ -83,6 +83,48 @@ public sealed class BillingResource
         if (serviceId.HasValue && serviceId.Value > 0) query["service_id"] = serviceId.Value.ToString(CultureInfo.InvariantCulture);
         return _http.SendJsonAsync("GET", "/billing/transactions", query, null, options, sendAuth: true, cancellationToken);
     }
+
+    public Task<JsonElement> GetProtectionAsync(
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        _http.SendJsonAsync("GET", "/billing/protection", null, null, options, sendAuth: true, cancellationToken);
+
+    public Task<JsonElement> UpdateProtectionAsync(
+        object body,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        _http.SendJsonAsync("PATCH", "/billing/protection", null, body, options, sendAuth: true, cancellationToken);
+
+    public Task<JsonElement> ListAutoRenewalAsync(
+        ListOptions? listOptions = null,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        _http.SendJsonAsync("GET", "/billing/auto-renewal", listOptions?.ToQueryDictionary(), null, options, sendAuth: true, cancellationToken);
+
+    public Task<JsonElement> SetAutoRenewalAsync(
+        object serviceId,
+        object? body = null,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        string seg = Vps4YouHttpClient.EncodeSegment(serviceId, "serviceId");
+        return _http.SendJsonAsync("PUT", $"/billing/auto-renewal/{seg}", null, body ?? new Dictionary<string, object>(), options, sendAuth: true, cancellationToken);
+    }
+
+    public Task<JsonElement> DeleteAutoRenewalAsync(
+        object serviceId,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        string seg = Vps4YouHttpClient.EncodeSegment(serviceId, "serviceId");
+        return _http.SendJsonAsync("DELETE", $"/billing/auto-renewal/{seg}", null, null, options, sendAuth: true, cancellationToken);
+    }
+
+    public Task<JsonElement> ListAlertsAsync(
+        ListOptions? listOptions = null,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        _http.SendJsonAsync("GET", "/billing/alerts", listOptions?.ToQueryDictionary(), null, options, sendAuth: true, cancellationToken);
 }
 
 public sealed class ActionsResource
@@ -730,14 +772,16 @@ public sealed class OrganizationsResource
         return _http.SendJsonAsync("GET", $"/organizations/{seg}/members", listOptions?.ToQueryDictionary(), null, options, sendAuth: true, cancellationToken);
     }
 
-    public Task<JsonElement> AddMemberAsync(
+    public Task<JsonElement> UpdateMemberAsync(
         object id,
+        object memberId,
         object body,
         RequestOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         string seg = Vps4YouHttpClient.EncodeSegment(id, "orgId");
-        return _http.SendJsonAsync("POST", $"/organizations/{seg}/members", null, body, options, sendAuth: true, cancellationToken);
+        string mSeg = Vps4YouHttpClient.EncodeSegment(memberId, "memberId");
+        return _http.SendJsonAsync("PATCH", $"/organizations/{seg}/members/{mSeg}", null, body, options, sendAuth: true, cancellationToken);
     }
 
     public Task RemoveMemberAsync(
@@ -749,6 +793,40 @@ public sealed class OrganizationsResource
         string seg = Vps4YouHttpClient.EncodeSegment(id, "orgId");
         string mSeg = Vps4YouHttpClient.EncodeSegment(memberId, "memberId");
         return _http.SendVoidAsync("DELETE", $"/organizations/{seg}/members/{mSeg}", null, null, options, sendAuth: true, cancellationToken);
+    }
+
+    public Task<JsonElement> ListInvitationsAsync(
+        object id,
+        bool? pendingOnly = null,
+        ListOptions? listOptions = null,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        string seg = Vps4YouHttpClient.EncodeSegment(id, "orgId");
+        Dictionary<string, string> query = listOptions?.ToQueryDictionary() ?? new Dictionary<string, string>(StringComparer.Ordinal);
+        if (pendingOnly.HasValue) query["pending_only"] = pendingOnly.Value ? "true" : "false";
+        return _http.SendJsonAsync("GET", $"/organizations/{seg}/invitations", query, null, options, sendAuth: true, cancellationToken);
+    }
+
+    public Task<JsonElement> CreateInvitationAsync(
+        object id,
+        object body,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        string seg = Vps4YouHttpClient.EncodeSegment(id, "orgId");
+        return _http.SendJsonAsync("POST", $"/organizations/{seg}/invitations", null, body, options, sendAuth: true, cancellationToken);
+    }
+
+    public Task DeleteInvitationAsync(
+        object id,
+        object inviteId,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        string seg = Vps4YouHttpClient.EncodeSegment(id, "orgId");
+        string iSeg = Vps4YouHttpClient.EncodeSegment(inviteId, "inviteId");
+        return _http.SendVoidAsync("DELETE", $"/organizations/{seg}/invitations/{iSeg}", null, null, options, sendAuth: true, cancellationToken);
     }
 }
 
@@ -800,6 +878,37 @@ public sealed class ProjectsResource
     {
         string seg = Vps4YouHttpClient.EncodeSegment(id, "projectId");
         return _http.SendVoidAsync("DELETE", $"/projects/{seg}", null, null, options, sendAuth: true, cancellationToken);
+    }
+
+    public Task<JsonElement> ListResourcesAsync(
+        object id,
+        ListOptions? listOptions = null,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        string seg = Vps4YouHttpClient.EncodeSegment(id, "projectId");
+        return _http.SendJsonAsync("GET", $"/projects/{seg}/resources", listOptions?.ToQueryDictionary(), null, options, sendAuth: true, cancellationToken);
+    }
+
+    public Task<JsonElement> AssignResourceAsync(
+        object id,
+        object body,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        string seg = Vps4YouHttpClient.EncodeSegment(id, "projectId");
+        return _http.SendJsonAsync("POST", $"/projects/{seg}/resources", null, body, options, sendAuth: true, cancellationToken);
+    }
+
+    public Task RemoveResourceAsync(
+        object id,
+        object serviceId,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        string seg = Vps4YouHttpClient.EncodeSegment(id, "projectId");
+        string sSeg = Vps4YouHttpClient.EncodeSegment(serviceId, "serviceId");
+        return _http.SendVoidAsync("DELETE", $"/projects/{seg}/resources/{sSeg}", null, null, options, sendAuth: true, cancellationToken);
     }
 }
 
@@ -916,6 +1025,16 @@ public sealed class GoldenImagesResource
     {
         string seg = Vps4YouHttpClient.EncodeSegment(id, "imageId");
         return _http.SendVoidAsync("DELETE", $"/golden-images/{seg}", null, null, options, sendAuth: true, cancellationToken);
+    }
+
+    public Task<JsonElement> DeployAsync(
+        object id,
+        object body,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        string seg = Vps4YouHttpClient.EncodeSegment(id, "imageId");
+        return _http.SendJsonAsync("POST", $"/golden-images/{seg}/deploy", null, body, options, sendAuth: true, cancellationToken);
     }
 }
 

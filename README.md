@@ -25,12 +25,11 @@ try
 
     var snapshot = await client.Snapshots.CreateAsync(
         12345,
-        new { name = "pre-deploy", description = "Automated backup" },
+        new { label = "pre-deploy", description = "Automated backup" },
         new RequestOptions { IdempotencyKey = "snap-example-12345" }
     );
-    var actionId = snapshot.GetProperty("action").GetProperty("id").GetString()!;
-    var completed = await client.WaitForActionAsync(actionId);
-    Console.WriteLine($"Snapshot action status: {completed.GetProperty("status").GetString()}");
+    var snap = snapshot.GetProperty("data");
+    Console.WriteLine($"Snapshot {snap.GetProperty("snapshot_name").GetString()} status: {snap.GetProperty("status").GetString()}");
 }
 catch (RateLimitException ex)
 {
